@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Among Us Twitch Sub Tracker</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial,Helvetica,sans-serif;
+    background:#0f0f23;
+    color:white;
+    padding:20px;
+}
+
+.container{
+    max-width:1400px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    color:#9146FF;
+    margin-bottom:25px;
+}
+
+.card{
+    background:#1a1a35;
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 0 10px rgba(0,0,0,0.4);
+}
+
+h2{
+    margin-bottom:15px;
+    color:#b784ff;
+}
+
+button{
+    background:#9146FF;
+    color:white;
+    border:none;
+    border-radius:8px;
+    padding:10px 15px;
+    cursor:pointer;
+    margin:5px;
+    transition:0.2s;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+input{
+    padding:10px;
+    border:none;
+    border-radius:6px;
+    margin:5px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+}
+
+th{
+    background:#9146FF;
+    padding:10px;
+}
+
+td{
+    background:#25254a;
+    padding:10px;
+    text-align:center;
+}
+
+.imposter{
+    color:#ff4d4d;
+    font-weight:bold;
+}
+
+.crewmate{
+    color:#55ff99;
+    font-weight:bold;
+}
+
+#playersContainer{
+    display:flex;
+    flex-wrap:wrap;
+}
+
+.playerInput{
+    width:250px;
+}
+
+#wheelWrapper{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+#wheelCanvas{
+    background:white;
+    border-radius:50%;
+    margin-bottom:15px;
+}
+
+.pointer{
+    font-size:40px;
+    color:red;
+}
+
+#wheelResult{
+    font-size:30px;
+    font-weight:bold;
+    margin-top:10px;
+    color:#00ff88;
+}
+
+.stats-positive{
+    color:#55ff99;
+    font-weight:bold;
+}
+
+.stats-negative{
+    color:#ff5555;
+    font-weight:bold;
+}
+
+.actions{
+    margin-top:15px;
+}
+
+select{
+    padding:10px;
+    border:none;
+    border-radius:6px;
+}
+
+@media(max-width:900px){
+
+    table{
+        font-size:12px;
+    }
+
+    #wheelCanvas{
+        width:300px;
+        height:300px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🎮 Among Us Twitch Sub Tracker</h1>
+
+<!-- SPIELER -->
+
+<div class="card">
+
+<h2>Spieler</h2>
+
+<div id="playersContainer"></div>
+
+<button onclick="addPlayerField()">
+➕ Spieler hinzufügen
+</button>
+
+<button onclick="startGame()">
+🎲 Spiel starten
+</button>
+
+</div>
+
+<!-- IMPOSTER AUSWAHL -->
+
+<div class="card">
+
+<h2>👹 Imposter auswählen</h2>
+
+<select id="imposter1"></select>
+
+<select id="imposter2"></select>
+
+<button onclick="setImposters()">
+Imposter setzen
+</button>
+
+</div>
+
+<!-- AKTUELLE RUNDE -->
+
+<div class="card">
+
+<h2>Aktuelle Runde</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>Spieler</th>
+<th>Rolle</th>
+<th>Gesamt Subs</th>
+</tr>
+</thead>
+
+<tbody id="playerTable">
+</tbody>
+
+</table>
+
+</div>
+
+<!-- GLÜCKSRAD -->
+
+<div class="card">
+
+<h2>🎡 Sub-Rad</h2>
+
+<div id="wheelWrapper">
+
+<div class="pointer">▼</div>
+
+<canvas
+id="wheelCanvas"
+width="500"
+height="500">
+</canvas>
+
+<button onclick="spinWheel()">
+Rad drehen
+</button>
+
+<div id="wheelResult">
+Noch nicht gedreht
+</div>
+<!-- -------------- -->
+<div style="margin-top:15px;">
+
+<label>Subs manuell eintragen:</label>
+
+<input
+type="number"
+id="manualSubs"
+placeholder="z.B. 10"
+value="0">
+
+<button onclick="useManualSubs()">
+Subs übernehmen
+</button>
+
+</div>
+<!-- -------- -->
+</div>
+
+</div>
+
+<!-- RUNDENERGEBNIS -->
+
+<div class="card">
+
+<h2>Runde abschließen</h2>
+
+<select id="winnerSelect">
+
+<option value="imposter">
+Imposter gewinnen
+</option>
+
+<option value="crewmate">
+Crewmates gewinnen
+</option>
+
+</select>
+
+<button onclick="finishRound()">
+Runde speichern
+</button>
+
+<button onclick="newRound()">
+Neue Runde
+</button>
+
+</div>
+
+<!-- HISTORIE -->
+
+<div class="card">
+
+<h2>Runden Historie</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>Runde</th>
+<th>Imposter 1</th>
+<th>Imposter 2</th>
+<th>Radwert</th>
+<th>Gewinner</th>
+</tr>
+</thead>
+
+<tbody id="historyTable">
+</tbody>
+
+</table>
+
+</div>
+
+<!-- RANKING -->
+
+<div class="card">
+
+<h2>Gesamtranking</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>Spieler</th>
+<th>Subs Gesamt</th>
+</tr>
+</thead>
+
+<tbody id="rankingTable">
+</tbody>
+
+</table>
+
+</div>
+
+<button onclick="resetAll()">
+🗑 Alles zurücksetzen
+</button>
+
+
+<script>
+
+let players = [];
+let currentImposters = [];
+let currentRound = 1;
+let wheelValue = null;
+let manualMode = false;
+
+const wheelNumbers = [
+    -1,0,1,2,3,4,5,6,7,8,9,10,11,12
+];
+
+for(let i=0;i<10;i++){
+    addPlayerField();
+}
+
+function addPlayerField(){
+
+    const div =
+    document.createElement("div");
+
+    div.innerHTML = `
+        <input
+            class="playerInput"
+            type="text"
+            placeholder="Spielername">
+    `;
+
+    document
+    .getElementById(
+    "playersContainer"
+    )
+    .appendChild(div);
+
+}
+
+function startGame(){
+
+    const inputs =
+    document.querySelectorAll(
+    ".playerInput"
+    );
+
+    players = [];
+
+    inputs.forEach(input=>{
+
+        const name =
+        input.value.trim();
+
+        if(name !== ""){
+          
+          players.push({
+
+    name:name,
+    subs:0,
+    received:0,
+    given:0,
+    role:"Crewmate"
+
+});
+           
+
+        }
+
+    });
+
+    if(players.length < 4){
+
+        alert(
+        "Mindestens 4 Spieler benötigt!"
+        );
+
+        return;
+    }
+
+    populateImposterSelects();
+
+    updatePlayerTable();
+
+    updateRanking();
+
+    saveData();
+
+}
+
+function populateImposterSelects(){
+
+    const imp1 =
+    document.getElementById(
+    "imposter1"
+    );
+
+    const imp2 =
+    document.getElementById(
+    "imposter2"
+    );
+
+    imp1.innerHTML = "";
+    imp2.innerHTML = "";
+
+    players.forEach(player=>{
+
+        imp1.innerHTML += `
+        <option value="${player.name}">
+        ${player.name}
+        </option>
+        `;
+
+        imp2.innerHTML += `
+        <option value="${player.name}">
+        ${player.name}
+        </option>
+        `;
+
+    });
+
+}
+
+function setImposters(){
+
+    const imp1 =
+    document.getElementById(
+    "imposter1"
+    ).value;
+
+    const imp2 =
+    document.getElementById(
+    "imposter2"
+    ).value;
+
+    if(imp1 === imp2){
+
+        alert(
+        "Bitte zwei verschiedene Imposter wählen!"
+        );
+
+        return;
+    }
+
+    players.forEach(player=>{
+
+        player.role =
+        "Crewmate";
+
+    });
+
+    players.forEach(player=>{
+
+        if(
+            player.name === imp1 ||
+            player.name === imp2
+        ){
+
+            player.role =
+            "Imposter";
+
+        }
+
+    });
+
+    currentImposters = [
+        imp1,
+        imp2
+    ];
+
+    updatePlayerTable();
+
+    saveData();
+
+}
+
+function updatePlayerTable(){
+
+    const table =
+    document.getElementById(
+    "playerTable"
+    );
+
+    table.innerHTML = "";
+
+    players.forEach(player=>{
+
+        const row =
+        document.createElement(
+        "tr"
+        );
+
+        row.innerHTML = `
+
+        <td>${player.name}</td>
+
+        <td class="${
+        player.role ===
+        "Imposter"
+        ?
+        "imposter"
+        :
+        "crewmate"
+        }">
+
+        ${player.role}
+
+        </td>
+
+        <td>
+        ${player.subs}
+        </td>
+
+        `;
+
+        table.appendChild(
+        row
+        );
+
+    });
+
+}
+
+function updateRanking(){
+
+    const ranking =
+    document.getElementById(
+    "rankingTable"
+    );
+
+    ranking.innerHTML = "";
+
+    const sorted =
+    [...players]
+    .sort(
+    (a,b)=>
+    b.subs-a.subs
+    );
+
+    sorted.forEach(player=>{
+
+        const row =
+        document.createElement(
+        "tr"
+        );
+
+        row.innerHTML = `
+
+        <td>
+        ${player.name}
+        </td>
+
+        <td class="${
+        player.subs >= 0
+        ?
+        "stats-positive"
+        :
+        "stats-negative"
+        }">
+
+        ${player.subs}
+
+        </td>
+
+        `;
+
+        ranking.appendChild(
+        row
+        );
+
+    });
+
+}
+
+function newRound(){
+
+    wheelValue = null;
+
+    document
+    .getElementById(
+    "wheelResult"
+    )
+    .innerText =
+    "Noch nicht gedreht";
+    manualMode = false;
+
+    saveData();
+
+}
+
+function saveData(){
+
+    localStorage.setItem(
+    "amongus_players",
+    JSON.stringify(
+    players
+    )
+    );
+
+    localStorage.setItem(
+    "amongus_round",
+    currentRound
+    );
+
+    localStorage.setItem(
+    "amongus_history",
+    document
+    .getElementById(
+    "historyTable"
+    ).innerHTML
+    );
+
+}
+
+function loadData(){
+
+    const savedPlayers =
+    localStorage.getItem(
+    "amongus_players"
+    );
+
+    const savedRound =
+    localStorage.getItem(
+    "amongus_round"
+    );
+
+    const savedHistory =
+    localStorage.getItem(
+    "amongus_history"
+    );
+
+    if(savedPlayers){
+
+        players =
+        JSON.parse(
+        savedPlayers
+        );
+
+        updatePlayerTable();
+
+        updateRanking();
+
+        populateImposterSelects();
+
+    }
+
+    if(savedRound){
+
+        currentRound =
+        Number(
+        savedRound
+        );
+
+    }
+
+    if(savedHistory){
+
+        document
+        .getElementById(
+        "historyTable"
+        )
+        .innerHTML =
+        savedHistory;
+
+    }
+
+}
+
+function useManualSubs(){
+
+    const value =
+    Number(
+    document.getElementById(
+    "manualSubs"
+    ).value
+    );
+
+    wheelValue = value;
+
+    manualMode = true;
+
+    document
+    .getElementById(
+    "wheelResult"
+    )
+    .innerText =
+    value + " Subs (Manuell)";
+}
+
+window.onload =
+loadData;
+
+const canvas =
+document.getElementById(
+"wheelCanvas"
+);
+
+const ctx =
+canvas.getContext(
+"2d"
+);
+
+let currentAngle = 0;
+
+drawWheel();
+
+function drawWheel(){
+
+    const total =
+    wheelNumbers.length;
+
+    const slice =
+    (Math.PI * 2) /
+    total;
+
+    ctx.clearRect(
+    0,
+    0,
+    canvas.width,
+    canvas.height
+    );
+
+    wheelNumbers.forEach(
+    (number,index)=>{
+
+        const start =
+        index * slice;
+
+        const end =
+        start + slice;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+        250,
+        250
+        );
+
+        ctx.arc(
+        250,
+        250,
+        240,
+        start,
+        end
+        );
+
+        ctx.closePath();
+
+        ctx.fillStyle =
+        index % 2 === 0
+        ?
+        "#9146FF"
+        :
+        "#5d2db1";
+
+        ctx.fill();
+
+        ctx.stroke();
+
+        ctx.save();
+
+        ctx.translate(
+        250,
+        250
+        );
+
+        ctx.rotate(
+        start + slice/2
+        );
+
+        ctx.fillStyle =
+        "white";
+
+        ctx.font =
+        "bold 20px Arial";
+
+        ctx.fillText(
+        number,
+        170,
+        5
+        );
+
+        ctx.restore();
+
+    });
+
+}
+
+function spinWheel(){
+
+    const spins =
+    Math.random() *
+    3600 +
+    2000;
+
+    const finalRotation =
+    currentAngle +
+    spins;
+
+    let start =
+    null;
+
+    const duration =
+    5000;
+
+    function animate(timestamp){
+
+        if(!start){
+            start =
+            timestamp;
+        }
+
+        const progress =
+        timestamp -
+        start;
+
+        const percent =
+        Math.min(
+        progress /
+        duration,
+        1
+        );
+
+        const ease =
+        1 -
+        Math.pow(
+        1-percent,
+        3
+        );
+
+        const angle =
+        currentAngle +
+        (
+        finalRotation -
+        currentAngle
+        )
+        *
+        ease;
+
+        ctx.save();
+
+        ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+        );
+
+        ctx.translate(
+        250,
+        250
+        );
+
+        ctx.rotate(
+        angle *
+        Math.PI /
+        180
+        );
+
+        ctx.translate(
+        -250,
+        -250
+        );
+
+        drawWheel();
+
+        ctx.restore();
+
+        if(percent < 1){
+
+            requestAnimationFrame(
+            animate
+            );
+
+        }else{
+
+            currentAngle =
+            finalRotation;
+
+            calculateWheelResult();
+
+        }
+
+    }
+
+    requestAnimationFrame(
+    animate
+    );
+
+}
+
+function calculateWheelResult(){
+
+    const normalized =
+    currentAngle %
+    360;
+
+    const section =
+    360 /
+    wheelNumbers.length;
+
+    const index =
+    Math.floor(
+    (
+    360 -
+    normalized
+    )
+    /
+    section
+    )
+    %
+    wheelNumbers.length;
+
+    wheelValue =
+    wheelNumbers[
+    index
+    ];
+
+    document
+    .getElementById(
+    "wheelResult"
+    )
+    .innerText =
+    wheelValue +
+    " Subs";
+
+}
+
+function finishRound(){
+
+    const winner =
+    document
+    .getElementById(
+    "winnerSelect"
+    )
+    .value;
+
+    if(
+    winner ===
+    "imposter"
+    &&
+    wheelValue ===
+    null
+    ){
+
+        alert(
+        "Bitte zuerst das Rad drehen!"
+        );
+
+        return;
+
+    }
+
+    /* CREWMATES GEWINNEN */
+
+    if(
+    winner ===
+    "crewmate"
+    ){
+
+        players.forEach(
+        player=>{
+
+            if(
+            player.role ===
+            "Imposter"
+            ){
+
+                player.subs -= 0;
+
+            }else{
+
+                player.subs += 0;
+
+            }
+
+        });
+
+        addHistory(
+        winner,
+        "Kein Rad"
+        );
+
+        updatePlayerTable();
+
+        updateRanking();
+
+        saveData();
+
+        alert(
+        "Runde gespeichert!"
+        );
+
+        return;
+
+    }
+
+    /* IMPOSTER GEWINNEN */
+
+    players.forEach(
+    player=>{
+
+        if(
+        player.role ===
+        "Imposter"
+        ){
+
+            player.subs +=
+            wheelValue;
+
+        }else{
+
+            player.subs -=
+            wheelValue;
+
+        }
+
+    });
+
+    addHistory(
+    winner,
+    wheelValue
+    );
+
+    updatePlayerTable();
+
+    updateRanking();
+
+    saveData();
+
+    alert(
+    "Runde gespeichert!"
+    );
+
+}
+
+function addHistory(
+winner,
+value
+){
+
+    const table =
+    document
+    .getElementById(
+    "historyTable"
+    );
+
+    const row =
+    document
+    .createElement(
+    "tr"
+    );
+
+    row.innerHTML = `
+
+    <td>
+    ${currentRound}
+    </td>
+
+    <td>
+    ${currentImposters[0] || "-"}
+    </td>
+
+    <td>
+    ${currentImposters[1] || "-"}
+    </td>
+
+    <td>
+    ${value}
+    ${manualMode ? " (Manuell)" : ""}
+    </td>
+
+    <td>
+    ${
+    winner ===
+    "imposter"
+    ?
+    "Imposter"
+    :
+    "Crewmates"
+    }
+    </td>
+
+    `;
+
+    table.appendChild(
+    row
+    );
+
+    currentRound++;
+
+}
+
+function resetAll(){
+
+    if(
+    !confirm(
+    "Wirklich alles löschen?"
+    )
+    ){
+        return;
+    }
+
+    localStorage.clear();
+
+    location.reload();
+
+}
+
+</script>
+
+</body>
+</html>
